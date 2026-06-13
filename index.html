@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lançamento de Contagens</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #d0d0d0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 24px 12px;
+  }
+
+  .container {
+    background: #e8e8e8;
+    border-radius: 4px;
+    width: 100%;
+    max-width: 900px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.25);
+    overflow: hidden;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: #8b1a1a;
+    color: #fff;
+    text-align: center;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+  }
+  .header h1 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    flex: 1;
+    text-align: center;
+  }
+  .btn-close {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 1.4rem;
+    cursor: pointer;
+    line-height: 1;
+    padding: 2px 6px;
+  }
+  .btn-close:hover { opacity: .7; }
+
+  /* ── FORM BODY ── */
+  .form-body {
+    padding: 22px 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* ── ROW ── */
+  .row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  /* ── FIELD ── */
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+    min-width: 140px;
+  }
+  .field.wide  { flex: 2; }
+  .field.wider { flex: 3; }
+
+  .field label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    color: #333;
+  }
+
+  /* Text / number inputs */
+  .field input[type="text"],
+  .field input[type="number"],
+  .field input[type="date"],
+  .field input[type="time"],
+  .field textarea,
+  .field select {
+    background: #fff;
+    border: 1.5px solid #bbb;
+    border-radius: 3px;
+    padding: 7px 10px;
+    font-size: 0.88rem;
+    color: #222;
+    outline: none;
+    transition: border-color .2s;
+    width: 100%;
+  }
+  .field input:focus,
+  .field textarea:focus,
+  .field select:focus { border-color: #8b1a1a; }
+
+  /* Select arrow colour */
+  .field select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24'%3E%3Cpath fill='%238b1a1a' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 30px;
+  }
+
+  /* Date field wrapper */
+  .date-wrap {
+    display: flex;
+    gap: 0;
+  }
+  .date-wrap input[type="date"] {
+    border-radius: 3px 0 0 3px;
+    flex: 1;
+  }
+  .btn-cal {
+    background: #8b1a1a;
+    border: 1.5px solid #8b1a1a;
+    border-left: none;
+    border-radius: 0 3px 3px 0;
+    color: #fff;
+    padding: 0 12px;
+    cursor: pointer;
+    font-size: 1rem;
+  }
+  .btn-cal:hover { background: #6e1414; }
+
+  /* Number fields with + button */
+  .num-wrap {
+    display: flex;
+    gap: 0;
+  }
+  .num-wrap input[type="number"] {
+    border-radius: 3px 0 0 3px;
+    flex: 1;
+    -moz-appearance: textfield;
+  }
+  .num-wrap input::-webkit-outer-spin-button,
+  .num-wrap input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .btn-plus {
+    background: #8b1a1a;
+    border: 1.5px solid #8b1a1a;
+    border-left: none;
+    border-radius: 0 3px 3px 0;
+    color: #fff;
+    padding: 0 11px;
+    cursor: pointer;
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+  .btn-plus:hover { background: #6e1414; }
+
+  /* Textarea */
+  .field textarea {
+    resize: vertical;
+    min-height: 68px;
+  }
+
+  /* QTD TOTAL box (dashed) */
+  .total-box {
+    border: 2px dashed #8b1a1a;
+    border-radius: 4px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 200px;
+  }
+  .total-box label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    color: #333;
+  }
+  .total-box input {
+    background: #fff;
+    border: 1.5px solid #bbb;
+    border-radius: 3px;
+    padding: 7px 10px;
+    font-size: 0.88rem;
+    color: #222;
+    width: 100%;
+    outline: none;
+  }
+
+  /* Bottom row */
+  .bottom-row {
+    display: flex;
+    gap: 16px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+  .bottom-row .field.wider { flex: 2; }
+
+  /* ENVIAR button */
+  .btn-enviar {
+    background: #8b1a1a;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 14px 22px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: .5px;
+    cursor: pointer;
+    text-transform: uppercase;
+    line-height: 1.3;
+    min-width: 130px;
+    text-align: center;
+    transition: background .2s;
+    align-self: flex-end;
+  }
+  .btn-enviar:hover { background: #6e1414; }
+
+  /* ── EXCEL SECTION ── */
+  .excel-section {
+    margin-top: 28px;
+    width: 100%;
+    max-width: 900px;
+  }
+  .excel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .excel-header h2 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #333;
+  }
+  .btn-export {
+    background: #1d6f42;
+    color: #fff;
+    border: none;
+    border-radius: 3px;
+    padding: 8px 18px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    transition: background .2s;
+  }
+  .btn-export:hover { background: #155232; }
+  .btn-limpar {
+    background: #666;
+    color: #fff;
+    border: none;
+    border-radius: 3px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    transition: background .2s;
+  }
+  .btn-limpar:hover { background: #444; }
+
+  .table-wrap {
+    overflow-x: auto;
+    background: #fff;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.13);
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.78rem;
+    min-width: 900px;
+  }
+  thead tr { background: #8b1a1a; color: #fff; }
+  thead th {
+    padding: 9px 10px;
+    text-align: left;
+    font-weight: 700;
+    letter-spacing: .5px;
+    white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid #e4e4e4; }
+  tbody tr:nth-child(even) { background: #f7f7f7; }
+  tbody tr:hover { background: #fce8e8; }
+  tbody td {
+    padding: 8px 10px;
+    white-space: nowrap;
+    color: #222;
+  }
+
+  .empty-msg {
+    text-align: center;
+    color: #999;
+    padding: 24px;
+    font-style: italic;
+    font-size: 0.85rem;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    right: 24px;
+    background: #1d6f42;
+    color: #fff;
+    padding: 12px 22px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .3s;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 600px) {
+    .row { flex-direction: column; }
+    .bottom-row { flex-direction: column; }
+    .btn-enviar { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ FORMULÁRIO ═══════════════ -->
+<div class="container">
+  <div class="header">
+    <button class="btn-close" onclick="if(confirm('Limpar formulário?')) resetForm()">✕</button>
+    <h1>Lançamento de Contagens</h1>
+    <div style="width:40px"></div>
+  </div>
+
+  <div class="form-body">
+
+    <!-- ROW 1: Data / Tipo / Contador -->
+    <div class="row">
+      <div class="field">
+        <label>Data da Contagem</label>
+        <div class="date-wrap">
+          <input type="date" id="dataContagem">
+          <button class="btn-cal" onclick="document.getElementById('dataContagem').showPicker()">📅</button>
+        </div>
+      </div>
+      <div class="field wide">
+        <label>Tipo de Contagem</label>
+        <select id="tipoContagem">
+          <option value=""></option>
+          <option>Contagem Cíclica</option>
+          <option>Inventário Geral</option>
+          <option>Recontagem</option>
+          <option>Auditoria</option>
+        </select>
+      </div>
+      <div class="field wide">
+        <label>Contador</label>
+        <select id="contador">
+          <option value=""></option>
+          <option>Operador 01</option>
+          <option>Operador 02</option>
+          <option>Operador 03</option>
+          <option>Supervisor</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- ROW 2: Nº Peça / Nome / Código Processo / SNP -->
+    <div class="row">
+      <div class="field">
+        <label>Número da Peça</label>
+        <input type="text" id="numPeca" placeholder="Ex: 12345">
+      </div>
+      <div class="field wider">
+        <label>Nome da Peça</label>
+        <input type="text" id="nomePeca" placeholder="Descrição da peça">
+      </div>
+      <div class="field wide">
+        <label>Código do Processo</label>
+        <input type="text" id="codProcesso" placeholder="Ex: PROC-001">
+      </div>
+      <div class="field">
+        <label>SNP Package</label>
+        <input type="text" id="snpPackage" placeholder="SNP">
+      </div>
+    </div>
+
+    <!-- ROW 3: Linha / Picking / Serial / Hora -->
+    <div class="row">
+      <div class="field">
+        <label>Linha</label>
+        <div class="num-wrap">
+          <input type="number" id="linha" value="0" min="0">
+          <button class="btn-plus" onclick="increment('linha')">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Picking</label>
+        <div class="num-wrap">
+          <input type="number" id="picking" value="0" min="0">
+          <button class="btn-plus" onclick="increment('picking')">+</button>
+        </div>
+      </div>
+      <div class="field wide">
+        <label>Serial</label>
+        <input type="text" id="serial" placeholder="Nº Serial">
+      </div>
+      <div class="field wide">
+        <label>Hora da Contagem</label>
+        <input type="time" id="horaContagem">
+      </div>
+    </div>
+
+    <!-- ROW 4: QTDs -->
+    <div class="row">
+      <div class="field">
+        <label>QTD Estoque</label>
+        <div class="num-wrap">
+          <input type="number" id="qtdEstoque" value="0" min="0" oninput="calcTotal()">
+          <button class="btn-plus" onclick="increment('qtdEstoque'); calcTotal()">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>QTD Recebimento</label>
+        <div class="num-wrap">
+          <input type="number" id="qtdRecebimento" value="0" min="0" oninput="calcTotal()">
+          <button class="btn-plus" onclick="increment('qtdRecebimento'); calcTotal()">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>QTD Trial Log</label>
+        <div class="num-wrap">
+          <input type="number" id="qtdTrialLog" value="0" min="0" oninput="calcTotal()">
+          <button class="btn-plus" onclick="increment('qtdTrialLog'); calcTotal()">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>QTD Quarentena</label>
+        <div class="num-wrap">
+          <input type="number" id="qtdQuarentena" value="0" min="0" oninput="calcTotal()">
+          <button class="btn-plus" onclick="increment('qtdQuarentena'); calcTotal()">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 5: Comentário + Total + Enviar -->
+    <div class="bottom-row">
+      <div class="field wider">
+        <label>Comentário</label>
+        <textarea id="comentario" placeholder="Observações adicionais..."></textarea>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:12px; align-items:flex-end;">
+        <div class="total-box">
+          <label>QTD Total Físico</label>
+          <input type="number" id="qtdTotal" value="0" readonly>
+        </div>
+        <button class="btn-enviar" onclick="enviarContagem()">Enviar<br>Contagem</button>
+      </div>
+    </div>
+
+  </div><!-- /form-body -->
+</div><!-- /container -->
+
+<!-- ═══════════════ TABELA EXCEL ═══════════════ -->
+<div class="excel-section">
+  <div class="excel-header">
+    <h2>📋 Histórico de Contagens (<span id="totalRegistros">0</span>)</h2>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-limpar" onclick="limparHistorico()">🗑 Limpar</button>
+      <button class="btn-export" onclick="exportarExcel()">⬇ Exportar Excel</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table id="tabelaContagens">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Data</th>
+          <th>Hora</th>
+          <th>Tipo</th>
+          <th>Contador</th>
+          <th>Nº Peça</th>
+          <th>Nome Peça</th>
+          <th>Cód. Processo</th>
+          <th>SNP Package</th>
+          <th>Linha</th>
+          <th>Picking</th>
+          <th>Serial</th>
+          <th>QTD Estoque</th>
+          <th>QTD Recebimento</th>
+          <th>QTD Trial Log</th>
+          <th>QTD Quarentena</th>
+          <th>QTD Total Físico</th>
+          <th>Comentário</th>
+        </tr>
+      </thead>
+      <tbody id="tbodyContagens">
+        <tr><td colspan="18" class="empty-msg">Nenhum registro ainda. Preencha o formulário e clique em "Enviar Contagem".</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── Carregar data e hora atual ──
+  (function() {
+    const hoje = new Date();
+    document.getElementById('dataContagem').value = hoje.toISOString().slice(0,10);
+    const hh = String(hoje.getHours()).padStart(2,'0');
+    const mm = String(hoje.getMinutes()).padStart(2,'0');
+    document.getElementById('horaContagem').value = hh + ':' + mm;
+  })();
+
+  // ── Incremento ──
+  function increment(id) {
+    const el = document.getElementById(id);
+    el.value = (parseInt(el.value) || 0) + 1;
+  }
+
+  // ── Calc total ──
+  function calcTotal() {
+    const e = v => parseInt(document.getElementById(v).value) || 0;
+    const total = e('qtdEstoque') + e('qtdRecebimento') + e('qtdTrialLog') + e('qtdQuarentena');
+    document.getElementById('qtdTotal').value = total;
+  }
+
+  // ── Dados persistidos no localStorage ──
+  const STORAGE_KEY = 'contagens_v1';
+
+  function loadRegistros() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch(e) { return []; }
+  }
+
+  function saveRegistros(arr) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+  }
+
+  // ── Renderizar tabela ──
+  function renderTabela() {
+    const registros = loadRegistros();
+    const tbody = document.getElementById('tbodyContagens');
+    document.getElementById('totalRegistros').textContent = registros.length;
+
+    if (!registros.length) {
+      tbody.innerHTML = '<tr><td colspan="18" class="empty-msg">Nenhum registro ainda. Preencha o formulário e clique em "Enviar Contagem".</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = registros.map((r, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${r.data || ''}</td>
+        <td>${r.hora || ''}</td>
+        <td>${r.tipo || ''}</td>
+        <td>${r.contador || ''}</td>
+        <td>${r.numPeca || ''}</td>
+        <td>${r.nomePeca || ''}</td>
+        <td>${r.codProcesso || ''}</td>
+        <td>${r.snpPackage || ''}</td>
+        <td>${r.linha ?? 0}</td>
+        <td>${r.picking ?? 0}</td>
+        <td>${r.serial || ''}</td>
+        <td>${r.qtdEstoque ?? 0}</td>
+        <td>${r.qtdRecebimento ?? 0}</td>
+        <td>${r.qtdTrialLog ?? 0}</td>
+        <td>${r.qtdQuarentena ?? 0}</td>
+        <td><strong>${r.qtdTotal ?? 0}</strong></td>
+        <td>${r.comentario || ''}</td>
+      </tr>
+    `).join('');
+  }
+
+  // ── Enviar contagem ──
+  function enviarContagem() {
+    const get = id => document.getElementById(id).value.trim();
+    const getN = id => parseInt(document.getElementById(id).value) || 0;
+
+    // Validação mínima
+    if (!get('numPeca') && !get('nomePeca')) {
+      showToast('⚠ Preencha ao menos o Número ou Nome da Peça.', '#c0392b');
+      return;
+    }
+
+    const registro = {
+      data: get('dataContagem'),
+      hora: get('horaContagem'),
+      tipo: get('tipoContagem'),
+      contador: get('contador'),
+      numPeca: get('numPeca'),
+      nomePeca: get('nomePeca'),
+      codProcesso: get('codProcesso'),
+      snpPackage: get('snpPackage'),
+      linha: getN('linha'),
+      picking: getN('picking'),
+      serial: get('serial'),
+      qtdEstoque: getN('qtdEstoque'),
+      qtdRecebimento: getN('qtdRecebimento'),
+      qtdTrialLog: getN('qtdTrialLog'),
+      qtdQuarentena: getN('qtdQuarentena'),
+      qtdTotal: getN('qtdTotal'),
+      comentario: get('comentario'),
+    };
+
+    const registros = loadRegistros();
+    registros.push(registro);
+    saveRegistros(registros);
+
+    renderTabela();
+    resetForm(false);
+    showToast('✅ Contagem enviada com sucesso!');
+
+    // Scroll para a tabela
+    document.querySelector('.excel-section').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // ── Reset form ──
+  function resetForm(full = true) {
+    ['numPeca','nomePeca','codProcesso','snpPackage','serial','comentario'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    ['linha','picking','qtdEstoque','qtdRecebimento','qtdTrialLog','qtdQuarentena','qtdTotal'].forEach(id => {
+      document.getElementById(id).value = 0;
+    });
+    if (full) {
+      document.getElementById('tipoContagem').value = '';
+      document.getElementById('contador').value = '';
+    }
+    // Atualiza hora
+    const hoje = new Date();
+    const hh = String(hoje.getHours()).padStart(2,'0');
+    const mm = String(hoje.getMinutes()).padStart(2,'0');
+    document.getElementById('horaContagem').value = hh + ':' + mm;
+  }
+
+  // ── Exportar Excel ──
+  function exportarExcel() {
+    const registros = loadRegistros();
+    if (!registros.length) {
+      showToast('⚠ Nenhum dado para exportar.', '#c0392b');
+      return;
+    }
+
+    const cabecalho = [
+      '#','Data','Hora','Tipo de Contagem','Contador',
+      'Nº da Peça','Nome da Peça','Código do Processo','SNP Package',
+      'Linha','Picking','Serial',
+      'QTD Estoque','QTD Recebimento','QTD Trial Log','QTD Quarentena',
+      'QTD Total Físico','Comentário'
+    ];
+
+    const linhas = registros.map((r, i) => [
+      i + 1, r.data, r.hora, r.tipo, r.contador,
+      r.numPeca, r.nomePeca, r.codProcesso, r.snpPackage,
+      r.linha, r.picking, r.serial,
+      r.qtdEstoque, r.qtdRecebimento, r.qtdTrialLog, r.qtdQuarentena,
+      r.qtdTotal, r.comentario
+    ]);
+
+    const ws = XLSX.utils.aoa_to_sheet([cabecalho, ...linhas]);
+
+    // Largura das colunas
+    ws['!cols'] = [
+      {wch:4},{wch:12},{wch:8},{wch:18},{wch:14},
+      {wch:14},{wch:20},{wch:16},{wch:12},
+      {wch:8},{wch:8},{wch:14},
+      {wch:12},{wch:16},{wch:14},{wch:14},
+      {wch:16},{wch:28}
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Contagens');
+
+    const dataStr = new Date().toISOString().slice(0,10);
+    XLSX.writeFile(wb, `Contagens_${dataStr}.xlsx`);
+    showToast('✅ Excel exportado com sucesso!');
+  }
+
+  // ── Limpar histórico ──
+  function limparHistorico() {
+    if (confirm('Tem certeza que deseja apagar TODO o histórico?\nEsta ação não pode ser desfeita.\n\nDica: exporte o Excel antes!')) {
+      localStorage.removeItem(STORAGE_KEY);
+      renderTabela();
+      showToast('🗑 Histórico apagado.', '#666');
+    }
+  }
+
+  // ── Toast ──
+  function showToast(msg, bg = '#1d6f42') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = bg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // ── Init ──
+  renderTabela();
+</script>
+</body>
+</html>
